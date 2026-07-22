@@ -195,12 +195,13 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script type="module">
-  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+  const { createClient } = supabase;
 
   const SUPABASE_URL = 'https://edfmgbwmdjdgmmsyygyz.supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkZm1nYndtZGpkZ21tc3l5Z3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ3MjI0MzAsImV4cCI6MjEwMDI5ODQzMH0.HSIjfT9YUMhKUjq_yUsM0jfV3XpBPBy0oW1Vaq7oPGU';
-  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+  const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
   const toastEl  = document.getElementById('toast');
   let toastTimer;
@@ -222,7 +223,7 @@
   let items = [];
 
   async function loadItems() {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('shopping_items')
       .select('*')
       .order('created_at', { ascending: true });
@@ -281,7 +282,7 @@
     if (!text) { inputEl.focus(); return; }
 
     const newItem = { id: Date.now(), text, checked: false };
-    const { error } = await supabase.from('shopping_items').insert(newItem);
+    const { error } = await db.from('shopping_items').insert(newItem);
     if (error) { showError(error.message); return; }
 
     items.push(newItem);
@@ -295,7 +296,7 @@
     if (!item) return;
 
     const newChecked = !item.checked;
-    const { error } = await supabase
+    const { error } = await db
       .from('shopping_items')
       .update({ checked: newChecked })
       .eq('id', id);
@@ -309,7 +310,7 @@
   }
 
   async function remove(id) {
-    const { error } = await supabase.from('shopping_items').delete().eq('id', id);
+    const { error } = await db.from('shopping_items').delete().eq('id', id);
     if (error) { showError(error.message); return; }
 
     items = items.filter(i => i.id !== id);
@@ -325,7 +326,7 @@
     const checkedIds = items.filter(i => i.checked).map(i => i.id);
     if (checkedIds.length === 0) return;
 
-    const { error } = await supabase
+    const { error } = await db
       .from('shopping_items')
       .delete()
       .in('id', checkedIds);
