@@ -156,6 +156,20 @@
     }
 
     .clear-btn:hover { border-color: #e53e3e; color: #e53e3e; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #e53e3e;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+      z-index: 999;
+    }
   </style>
 </head>
 <body>
@@ -179,13 +193,23 @@
     <button class="clear-btn" id="clear-btn">완료 항목 삭제</button>
   </div>
 </div>
+<div class="toast" id="toast"></div>
 
 <script type="module">
   import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
   const SUPABASE_URL = 'https://edfmgbwmdjdgmmsyygyz.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_tSn0PakVBB50yNTPpRtmdA_A920BjTR';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkZm1nYndtZGpkZ21tc3l5Z3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ3MjI0MzAsImV4cCI6MjEwMDI5ODQzMH0.HSIjfT9YUMhKUjq_yUsM0jfV3XpBPBy0oW1Vaq7oPGU';
   const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const toastEl  = document.getElementById('toast');
+  let toastTimer;
+  function showError(msg) {
+    toastEl.textContent = '오류: ' + msg;
+    toastEl.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 4000);
+  }
 
   const inputEl  = document.getElementById('input');
   const addBtn   = document.getElementById('add-btn');
@@ -202,7 +226,7 @@
       .from('shopping_items')
       .select('*')
       .order('created_at', { ascending: true });
-    if (error) { console.error(error); return; }
+    if (error) { showError(error.message); return; }
     items = data;
     render();
   }
@@ -258,7 +282,7 @@
 
     const newItem = { id: Date.now(), text, checked: false };
     const { error } = await supabase.from('shopping_items').insert(newItem);
-    if (error) { console.error(error); return; }
+    if (error) { showError(error.message); return; }
 
     items.push(newItem);
     render();
@@ -275,7 +299,7 @@
       .from('shopping_items')
       .update({ checked: newChecked })
       .eq('id', id);
-    if (error) { console.error(error); return; }
+    if (error) { showError(error.message); return; }
 
     item.checked = newChecked;
     const li = listEl.querySelector(`[data-id="${id}"]`);
@@ -286,7 +310,7 @@
 
   async function remove(id) {
     const { error } = await supabase.from('shopping_items').delete().eq('id', id);
-    if (error) { console.error(error); return; }
+    if (error) { showError(error.message); return; }
 
     items = items.filter(i => i.id !== id);
     const li = listEl.querySelector(`[data-id="${id}"]`);
@@ -305,7 +329,7 @@
       .from('shopping_items')
       .delete()
       .in('id', checkedIds);
-    if (error) { console.error(error); return; }
+    if (error) { showError(error.message); return; }
 
     items = items.filter(i => !i.checked);
     render();
